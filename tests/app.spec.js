@@ -205,37 +205,34 @@ test.describe('MailMonkey E2E Tests', () => {
     await page.click('#modal-tools .modal-close-btn');
   });
 
-  test('shell server remote configuration workflow', async () => {
-    // Open profiles modal
-    await page.click('#btn-accounts');
-    await expect(page.locator('#modal-accounts')).not.toHaveClass(/hidden/);
+  test('global ssh connection configuration workflow', async () => {
+    // Enable SSH mode checkbox
+    const sshModeCheckbox = page.locator('#ssh-mode-checkbox');
+    await sshModeCheckbox.check();
 
-    // Click Add Profile
-    await page.click('#btn-add-profile');
+    // Verify selector and Manage SSH button are enabled
+    const selector = page.locator('#ssh-connection-selector');
+    const manageBtn = page.locator('#btn-manage-ssh');
+    await expect(selector).toBeEnabled();
+    await expect(manageBtn).toBeEnabled();
+
+    // Click Manage SSH button to open Modal
+    await manageBtn.click();
+    
+    const modal = page.locator('#modal-ssh');
+    await expect(modal).not.toHaveClass(/hidden/);
 
     // Fill form
-    await page.fill('#prof-name', 'Remote Shell Mailbox');
-    await page.fill('#prof-host', 'imap.test-shell.com');
-    await page.fill('#prof-port', '993');
-    await page.fill('#prof-user', 'shell@test.com');
-    await page.fill('#prof-pass', 'password123');
+    await page.click('#btn-add-ssh');
+    await page.fill('#ssh-nickname', 'My Test SSH');
+    await page.fill('#ssh-host', 'ssh.test-shell.com');
+    await page.fill('#ssh-port', '22');
+    await page.fill('#ssh-user', 'sshuser');
+    await page.fill('#ssh-pass', 'sshpass');
+    await page.fill('#ssh-key', 'sshkeycontent');
+    await page.fill('#ssh-dir', '~/my-mailmonkey');
 
-    // Toggle Shell execution checkbox
-    const shellCheckbox = page.locator('#prof-shell-enabled');
-    await shellCheckbox.check();
-
-    // Verify fields are visible
-    const shellFields = page.locator('#shell-credentials-fields');
-    await expect(shellFields).toBeVisible();
-
-    // Fill SSH details
-    await page.fill('#prof-shell-host', 'ssh.test-shell.com');
-    await page.fill('#prof-shell-port', '22');
-    await page.fill('#prof-shell-user', 'sshuser');
-    await page.fill('#prof-shell-pass', 'sshpass');
-    await page.fill('#prof-shell-dir', '~/my-mailmonkey');
-
-    // Capture and handle connection test dialog
+    // Test connection
     let connTestDialogMsg = '';
     const handleConnDialog = async dialog => {
       connTestDialogMsg = dialog.message();
@@ -243,37 +240,36 @@ test.describe('MailMonkey E2E Tests', () => {
     };
     page.on('dialog', handleConnDialog);
 
-    // Test connection
-    await page.click('#btn-test-conn');
-    
-    // Wait for Save Profile to become enabled
-    await expect(page.locator('#btn-save-profile')).toBeEnabled();
+    await page.click('#btn-test-ssh');
+    await expect(page.locator('#btn-save-ssh')).toBeEnabled();
     expect(connTestDialogMsg).toContain('successful');
-    
     page.off('dialog', handleConnDialog);
 
-    // Capture and handle save profile dialog
-    let saveProfileDialogMsg = '';
+    // Save connection
+    let saveDialogMsg = '';
     const handleSaveDialog = async dialog => {
-      saveProfileDialogMsg = dialog.message();
+      saveDialogMsg = dialog.message();
       await dialog.accept();
     };
     page.on('dialog', handleSaveDialog);
 
-    // Save profile
-    await page.click('#btn-save-profile');
-    expect(saveProfileDialogMsg).toContain('saved');
-    
+    await page.click('#btn-save-ssh');
+    expect(saveDialogMsg).toContain('saved');
     page.off('dialog', handleSaveDialog);
 
-    // Close modal
-    await page.click('#modal-accounts .modal-close-btn');
+    // Close SSH modal
+    await page.click('#modal-ssh .modal-close-btn');
+    await expect(modal).toHaveClass(/hidden/);
 
-    // Now select this remote profile and check sizes
-    await page.selectOption('#account-selector', { label: 'Remote Shell Mailbox' });
+    // Dropdown should now contain the saved connection nickname
+    await expect(selector).toContainText('My Test SSH');
+    await page.selectOption('#ssh-connection-selector', { label: 'My Test SSH' });
+
+    // Select the IMAP profile and run size check
+    await page.selectOption('#account-selector', { label: 'Test Inbox' });
     await page.click('#btn-sync');
 
-    // Wait and verify INBOX shows up (which runs through mock SSH runner)
+    // Verify folder list loaded (runs through mock SSH runner because sshEnabled is active)
     const inboxRow = page.locator('#folder-list tr:has-text("INBOX")');
     await expect(inboxRow).toBeVisible();
   });

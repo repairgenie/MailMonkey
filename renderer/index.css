@@ -824,3 +824,37 @@ input[readonly] {
   color: var(--slate-400);
   margin-bottom: 16px;
 }
+
+/* SSH Connection Manager custom styles */
+.ssh-toggle-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--cyan-400);
+  cursor: pointer;
+  user-select: none;
+}
+
+.ssh-toggle-label input {
+  cursor: pointer;
+}
+
+textarea#ssh-key {
+  width: 100%;
+  background-color: var(--slate-950);
+  border: 1px solid var(--slate-800);
+  border-radius: 6px;
+  padding: 8px 12px;
+  color: var(--slate-100);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  outline: none;
+  resize: vertical;
+  transition: border-color 0.2s;
+}
+
+textarea#ssh-key:focus {
+  border-color: var(--cyan-500);
+}

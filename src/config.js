@@ -19,9 +19,12 @@ function getConfigPath() {
 
 const defaultConfig = {
   accounts: [],
+  sshConnections: [],
   settings: {
     theme: 'dark',
-    defaultBackupDir: path.join(app.getPath('documents'), 'MailMonkeyBackups')
+    defaultBackupDir: path.join(app.getPath('documents'), 'MailMonkeyBackups'),
+    sshEnabled: false,
+    activeSshConnection: null
   }
 };
 

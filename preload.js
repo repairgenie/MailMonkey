@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('api', {
   // Configuration
   getConfig: () => ipcRenderer.invoke('config:get'),
   saveConfig: (config) => ipcRenderer.invoke('config:save', config),
+  testSshConnection: (connection) => ipcRenderer.invoke('ssh:test-connection', connection),
 
   // IMAP Actions
   testConnection: (profile) => ipcRenderer.invoke('imap:connect-test', profile),

@@ -68,14 +68,24 @@ const profPassInput = document.getElementById('prof-pass');
 const btnTestConn = document.getElementById('btn-test-conn');
 const btnSaveProfile = document.getElementById('btn-save-profile');
 
-// Shell Server Configuration Elements
-const profShellEnabled = document.getElementById('prof-shell-enabled');
-const shellCredentialsFields = document.getElementById('shell-credentials-fields');
-const profShellHost = document.getElementById('prof-shell-host');
-const profShellPort = document.getElementById('prof-shell-port');
-const profShellUser = document.getElementById('prof-shell-user');
-const profShellPass = document.getElementById('prof-shell-pass');
-const profShellDir = document.getElementById('prof-shell-dir');
+// Global SSH Connection Manager Elements
+const sshModeCheckbox = document.getElementById('ssh-mode-checkbox');
+const sshConnectionSelector = document.getElementById('ssh-connection-selector');
+const btnManageSsh = document.getElementById('btn-manage-ssh');
+const modalSsh = document.getElementById('modal-ssh');
+const sshForm = document.getElementById('ssh-form');
+const sshListContainer = document.getElementById('ssh-list-container');
+const btnAddSsh = document.getElementById('btn-add-ssh');
+const sshIdInput = document.getElementById('ssh-id');
+const sshNicknameInput = document.getElementById('ssh-nickname');
+const sshHostInput = document.getElementById('ssh-host');
+const sshPortInput = document.getElementById('ssh-port');
+const sshUserInput = document.getElementById('ssh-user');
+const sshPassInput = document.getElementById('ssh-pass');
+const sshKeyInput = document.getElementById('ssh-key');
+const sshDirInput = document.getElementById('ssh-dir');
+const btnTestSsh = document.getElementById('btn-test-ssh');
+const btnSaveSsh = document.getElementById('btn-save-ssh');
 
 // Backup Form Elements
 const backupFoldersCheckboxes = document.getElementById('backup-folders-checkboxes');
@@ -119,7 +129,44 @@ async function init() {
   
   // Load configuration
   appState.config = await window.api.getConfig();
+  
+  if (!appState.config.settings) {
+    appState.config.settings = { theme: 'dark', defaultBackupDir: '' };
+  }
+  if (!appState.config.sshConnections) {
+    appState.config.sshConnections = [];
+  }
+  
+  sshModeCheckbox.checked = !!appState.config.settings.sshEnabled;
+  
   updateAccountSelector();
+  updateSshConnectionSelector();
+  
+  if (appState.config.settings.activeSshConnection) {
+    sshConnectionSelector.value = appState.config.settings.activeSshConnection;
+  }
+  
+  syncSshControlsState();
+}
+
+// Update SSH Connection Selector Dropdown
+function updateSshConnectionSelector() {
+  sshConnectionSelector.innerHTML = '<option value="">-- Select SSH Connection --</option>';
+  if (appState.config && appState.config.sshConnections) {
+    appState.config.sshConnections.forEach(conn => {
+      const option = document.createElement('option');
+      option.value = conn.nickname;
+      option.textContent = conn.nickname;
+      sshConnectionSelector.appendChild(option);
+    });
+  }
+}
+
+// Sync SSH inputs enable/disable state
+function syncSshControlsState() {
+  const isEnabled = sshModeCheckbox.checked;
+  sshConnectionSelector.disabled = !isEnabled;
+  btnManageSsh.disabled = !isEnabled;
 }
 
 // Formatting helpers
@@ -243,16 +290,6 @@ function setupEventListeners() {
   });
   modalBackdrop.addEventListener('click', closeModal);
 
-  // Handle Shell configuration toggle
-  profShellEnabled.addEventListener('change', () => {
-    if (profShellEnabled.checked) {
-      shellCredentialsFields.classList.remove('hidden');
-    } else {
-      shellCredentialsFields.classList.add('hidden');
-    }
-    btnSaveProfile.disabled = true;
-  });
-
   // Profile Form submissions
   profileForm.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -265,13 +302,7 @@ function setupEventListeners() {
       security: profSecuritySelect.value,
       boundary: profBoundaryInput.value ? parseInt(profBoundaryInput.value, 10) : null,
       user: profUserInput.value,
-      password: profPassInput.value,
-      shellEnabled: profShellEnabled.checked,
-      shellHost: profShellHost.value,
-      shellPort: profShellPort.value,
-      shellUser: profShellUser.value,
-      shellPass: profShellPass.value,
-      shellDir: profShellDir.value
+      password: profPassInput.value
     };
 
     if (!appState.config.accounts) appState.config.accounts = [];
@@ -301,13 +332,7 @@ function setupEventListeners() {
       port: profPortInput.value,
       security: profSecuritySelect.value,
       user: profUserInput.value,
-      password: profPassInput.value,
-      shellEnabled: profShellEnabled.checked,
-      shellHost: profShellHost.value,
-      shellPort: profShellPort.value,
-      shellUser: profShellUser.value,
-      shellPass: profShellPass.value,
-      shellDir: profShellDir.value
+      password: profPassInput.value
     };
     
     btnTestConn.disabled = true;
@@ -328,12 +353,115 @@ function setupEventListeners() {
 
   // Form input changes require re-testing connection before saving
   const inputsToValidate = [
-    profHostInput, profPortInput, profSecuritySelect, profUserInput, profPassInput,
-    profShellHost, profShellPort, profShellUser, profShellPass, profShellDir
+    profHostInput, profPortInput, profSecuritySelect, profUserInput, profPassInput
   ];
   inputsToValidate.forEach(input => {
     input.addEventListener('input', () => {
       btnSaveProfile.disabled = true;
+    });
+  });
+
+  // Handle SSH Mode Toggle
+  sshModeCheckbox.addEventListener('change', async () => {
+    syncSshControlsState();
+    appState.config.settings.sshEnabled = sshModeCheckbox.checked;
+    await window.api.saveConfig(appState.config);
+  });
+
+  // Handle SSH Connection Selection
+  sshConnectionSelector.addEventListener('change', async (e) => {
+    appState.config.settings.activeSshConnection = e.target.value;
+    await window.api.saveConfig(appState.config);
+  });
+
+  // Open SSH Modal
+  btnManageSsh.addEventListener('click', () => {
+    openModal(modalSsh);
+    renderSshList();
+    resetSshForm();
+  });
+
+  // Add SSH Connection button
+  btnAddSsh.addEventListener('click', () => {
+    resetSshForm();
+  });
+
+  // SSH Form submission
+  sshForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = sshIdInput.value || 'ssh_' + Date.now();
+    const nickname = sshNicknameInput.value.trim();
+
+    // Check if nickname already exists (excluding the current one being edited)
+    const existingIndex = appState.config.sshConnections.findIndex(c => c.nickname.toLowerCase() === nickname.toLowerCase() && c.id !== id);
+    if (existingIndex >= 0) {
+      alert(`An SSH connection with nickname "${nickname}" already exists.`);
+      return;
+    }
+
+    const newConnection = {
+      id,
+      nickname,
+      host: sshHostInput.value.trim(),
+      port: parseInt(sshPortInput.value, 10) || 22,
+      user: sshUserInput.value.trim(),
+      pass: sshPassInput.value,
+      sshKey: sshKeyInput.value,
+      workingDirectory: sshDirInput.value.trim()
+    };
+
+    const index = appState.config.sshConnections.findIndex(c => c.id === id);
+    if (index >= 0) {
+      appState.config.sshConnections[index] = newConnection;
+    } else {
+      appState.config.sshConnections.push(newConnection);
+    }
+
+    const saveRes = await window.api.saveConfig(appState.config);
+    if (saveRes.success) {
+      updateSshConnectionSelector();
+      renderSshList();
+      resetSshForm();
+      alert('SSH Connection saved.');
+    } else {
+      alert('Error saving SSH connection: ' + saveRes.error);
+    }
+  });
+
+  // SSH test connection button
+  btnTestSsh.addEventListener('click', async () => {
+    const testConnection = {
+      host: sshHostInput.value.trim(),
+      port: parseInt(sshPortInput.value, 10) || 22,
+      user: sshUserInput.value.trim(),
+      shellPass: sshPassInput.value,
+      shellKey: sshKeyInput.value,
+      workingDirectory: sshDirInput.value.trim()
+    };
+
+    btnTestSsh.disabled = true;
+    btnTestSsh.textContent = 'Testing...';
+
+    const result = await window.api.testSshConnection(testConnection);
+
+    btnTestSsh.disabled = false;
+    btnTestSsh.textContent = 'Test Connection';
+
+    if (result.success) {
+      alert('SSH connection test successful!');
+      btnSaveSsh.disabled = false;
+    } else {
+      alert('SSH connection test failed:\n' + result.error);
+    }
+  });
+
+  // SSH inputs require retesting before save
+  const sshInputsToValidate = [
+    sshNicknameInput, sshHostInput, sshPortInput, sshUserInput, sshPassInput, sshKeyInput, sshDirInput
+  ];
+  sshInputsToValidate.forEach(input => {
+    input.addEventListener('input', () => {
+      btnSaveSsh.disabled = true;
     });
   });
 
@@ -979,27 +1107,82 @@ function loadProfileIntoForm(acc) {
   profUserInput.value = acc.user;
   profPassInput.value = acc.password;
   
-  profShellEnabled.checked = !!acc.shellEnabled;
-  if (acc.shellEnabled) {
-    shellCredentialsFields.classList.remove('hidden');
-  } else {
-    shellCredentialsFields.classList.add('hidden');
-  }
-  profShellHost.value = acc.shellHost || '';
-  profShellPort.value = acc.shellPort || '22';
-  profShellUser.value = acc.shellUser || '';
-  profShellPass.value = acc.shellPass || '';
-  profShellDir.value = acc.shellDir || '~/.mailmonkey';
-
   btnSaveProfile.disabled = false;
 }
 
 function resetProfileForm() {
   profileIdInput.value = '';
   profileForm.reset();
-  shellCredentialsFields.classList.add('hidden');
   btnSaveProfile.disabled = true;
   document.querySelectorAll('.profile-item').forEach(el => el.classList.remove('active'));
+}
+
+// SSH Connection list rendering
+function renderSshList() {
+  sshListContainer.innerHTML = '';
+  if (appState.config && appState.config.sshConnections) {
+    appState.config.sshConnections.forEach(conn => {
+      const div = document.createElement('div');
+      div.className = 'profile-item'; // Reuse profile-item styles
+      
+      const span = document.createElement('span');
+      span.textContent = conn.nickname;
+      
+      const delBtn = document.createElement('button');
+      delBtn.className = 'del-btn';
+      delBtn.innerHTML = '&times;';
+      delBtn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        if (confirm(`Delete SSH connection "${conn.nickname}"?`)) {
+          appState.config.sshConnections = appState.config.sshConnections.filter(c => c.id !== conn.id);
+          
+          // Clear activeSshConnection if deleted
+          if (appState.config.settings.activeSshConnection === conn.nickname) {
+            appState.config.settings.activeSshConnection = '';
+            sshConnectionSelector.value = '';
+          }
+          
+          await window.api.saveConfig(appState.config);
+          updateSshConnectionSelector();
+          renderSshList();
+          resetSshForm();
+        }
+      });
+
+      div.appendChild(span);
+      div.appendChild(delBtn);
+
+      div.addEventListener('click', () => {
+        document.querySelectorAll('#ssh-list-container .profile-item').forEach(el => el.classList.remove('active'));
+        div.classList.add('active');
+        loadSshIntoForm(conn);
+      });
+
+      sshListContainer.appendChild(div);
+    });
+  }
+}
+
+function loadSshIntoForm(conn) {
+  sshIdInput.value = conn.id;
+  sshNicknameInput.value = conn.nickname;
+  sshHostInput.value = conn.host;
+  sshPortInput.value = conn.port || '22';
+  sshUserInput.value = conn.user;
+  sshPassInput.value = conn.pass || '';
+  sshKeyInput.value = conn.sshKey || '';
+  sshDirInput.value = conn.workingDirectory || '~/.mailmonkey';
+
+  btnSaveSsh.disabled = false;
+}
+
+function resetSshForm() {
+  sshIdInput.value = '';
+  sshForm.reset();
+  sshPortInput.value = '22';
+  sshDirInput.value = '~/.mailmonkey';
+  btnSaveSsh.disabled = true;
+  document.querySelectorAll('#ssh-list-container .profile-item').forEach(el => el.classList.remove('active'));
 }
 
 // Backup form helpers
@@ -1085,6 +1268,7 @@ function openModal(modalEl) {
 function closeModal() {
   modalBackdrop.classList.add('hidden');
   modalAccounts.classList.add('hidden');
+  modalSsh.classList.add('hidden');
   modalBackup.classList.add('hidden');
   modalRestore.classList.add('hidden');
   modalTools.classList.add('hidden');

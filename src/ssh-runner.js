@@ -11,22 +11,27 @@ function getSshConfig(profile) {
     username: profile.shellUser
   };
 
-  const pass = profile.shellPass || '';
-  if (pass.includes('-----BEGIN')) {
-    config.privateKey = pass;
-  } else if (pass.startsWith('/') || pass.startsWith('~') || pass.includes(path.sep)) {
-    // Treat as path
-    try {
-      let resolvedPath = pass;
-      if (pass.startsWith('~')) {
-        resolvedPath = path.join(process.env.HOME || process.env.USERPROFILE, pass.slice(1));
+  if (profile.shellKey && profile.shellKey.trim()) {
+    const key = profile.shellKey.trim();
+    if (key.includes('-----BEGIN')) {
+      config.privateKey = key;
+    } else if (key.startsWith('/') || key.startsWith('~') || key.includes(path.sep)) {
+      try {
+        let resolvedPath = key;
+        if (key.startsWith('~')) {
+          resolvedPath = path.join(process.env.HOME || process.env.USERPROFILE, key.slice(1));
+        }
+        config.privateKey = fs.readFileSync(resolvedPath, 'utf8');
+      } catch (e) {
+        config.privateKey = key;
       }
-      config.privateKey = fs.readFileSync(resolvedPath, 'utf8');
-    } catch (e) {
-      config.password = pass; // fallback
+    } else {
+      config.privateKey = key;
     }
-  } else {
-    config.password = pass;
+  }
+
+  if (profile.shellPass && profile.shellPass.trim()) {
+    config.password = profile.shellPass.trim();
   }
 
   return config;

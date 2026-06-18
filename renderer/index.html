@@ -34,6 +34,20 @@
         
         <div class="divider"></div>
         
+        <label class="ssh-toggle-label" title="Route all mail operations through remote SSH server">
+          <input type="checkbox" id="ssh-mode-checkbox"> SSH Mode
+        </label>
+        
+        <div class="select-wrapper">
+          <select id="ssh-connection-selector" disabled>
+            <option value="">-- Select SSH Connection --</option>
+          </select>
+        </div>
+        
+        <button id="btn-manage-ssh" class="btn" title="Manage global SSH connectoids" disabled>Manage SSH</button>
+        
+        <div class="divider"></div>
+        
         <button id="btn-backup" class="btn btn-accent" title="Backup mail folders locally">Backup</button>
         <button id="btn-restore" class="btn btn-accent" title="Restore local EMLs to IMAP">Restore</button>
         
@@ -247,43 +261,77 @@
               <input type="password" id="prof-pass" required placeholder="••••••••••••">
             </div>
 
-            <div class="shell-settings-section" style="margin-top: 20px; border-top: 1px dashed var(--slate-700); padding-top: 15px;">
-              <div class="form-group-checkbox" style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
-                <input type="checkbox" id="prof-shell-enabled">
-                <label for="prof-shell-enabled" style="font-weight: 600; font-size: 13px; color: var(--cyan-400);">Enable SSH Remote Execution</label>
-              </div>
 
-              <div id="shell-credentials-fields" class="hidden" style="margin-top: 15px; border-top: 1px solid var(--slate-700); padding-top: 15px;">
-                <div class="form-row">
-                  <div class="form-group col-8">
-                    <label for="prof-shell-host">SSH Host</label>
-                    <input type="text" id="prof-shell-host" placeholder="shell.domain.com">
-                  </div>
-                  <div class="form-group col-4">
-                    <label for="prof-shell-port">Port</label>
-                    <input type="number" id="prof-shell-port" value="22" placeholder="22">
-                  </div>
-                </div>
-                <div class="form-row">
-                  <div class="form-group col-6">
-                    <label for="prof-shell-user">SSH User</label>
-                    <input type="text" id="prof-shell-user" placeholder="username">
-                  </div>
-                  <div class="form-group col-6">
-                    <label for="prof-shell-pass">SSH Pass / Key</label>
-                    <input type="password" id="prof-shell-pass" placeholder="Password or key file content">
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label for="prof-shell-dir">Remote Working Directory</label>
-                  <input type="text" id="prof-shell-dir" value="~/.mailmonkey" placeholder="~/.mailmonkey">
-                </div>
-              </div>
-            </div>
 
             <div class="form-actions">
               <button type="button" id="btn-test-conn" class="btn btn-sm">Test Connection</button>
               <button type="submit" id="btn-save-profile" class="btn btn-sm btn-primary" disabled>Save Profile</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SSH Manager Modal -->
+  <div id="modal-ssh" class="modal hidden">
+    <div class="modal-header">
+      <h2>SSH Connections</h2>
+      <button class="modal-close-btn">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="profiles-split">
+        <div class="profiles-list-side">
+          <div id="ssh-list-container">
+            <!-- Rendered by JS -->
+          </div>
+          <button id="btn-add-ssh" class="btn btn-sm btn-primary">+ Add New Connection</button>
+        </div>
+        
+        <div class="profile-details-side">
+          <form id="ssh-form">
+            <input type="hidden" id="ssh-id">
+            
+            <div class="form-group">
+              <label for="ssh-nickname">Connection Nickname</label>
+              <input type="text" id="ssh-nickname" required placeholder="My Cloud Server">
+            </div>
+            
+            <div class="form-row">
+              <div class="form-group col-8">
+                <label for="ssh-host">SSH Host</label>
+                <input type="text" id="ssh-host" required placeholder="shell.domain.com">
+              </div>
+              <div class="form-group col-4">
+                <label for="ssh-port">Port</label>
+                <input type="number" id="ssh-port" required value="22" placeholder="22">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group col-6">
+                <label for="ssh-user">SSH Username</label>
+                <input type="text" id="ssh-user" required placeholder="username">
+              </div>
+              <div class="form-group col-6">
+                <label for="ssh-pass">SSH Password</label>
+                <input type="password" id="ssh-pass" required placeholder="password">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="ssh-key">SSH Private Key</label>
+              <textarea id="ssh-key" required placeholder="-----BEGIN OPENSSH PRIVATE KEY-----\n..." rows="4"></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="ssh-dir">Remote Working Directory</label>
+              <input type="text" id="ssh-dir" required value="~/.mailmonkey" placeholder="~/.mailmonkey">
+            </div>
+
+            <div class="form-actions">
+              <button type="button" id="btn-test-ssh" class="btn btn-sm">Test Connection</button>
+              <button type="submit" id="btn-save-ssh" class="btn btn-sm btn-primary" disabled>Save Connection</button>
             </div>
           </form>
         </div>
