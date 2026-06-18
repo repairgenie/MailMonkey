@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MailMonkey - IMAP Size Analyzer & Backup Manager</title>
+  <link rel="stylesheet" href="index.css">
+  <!-- Include Google Font Outfit & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- App Container -->
+  <div id="app-container">
+    
+    <!-- Top Toolbar -->
+    <header class="toolbar">
+      <div class="logo-area">
+        <span class="icon">🐒</span>
+        <span class="title">MailMonkey</span>
+      </div>
+      
+      <div class="actions-area">
+        <div class="select-wrapper">
+          <select id="account-selector">
+            <option value="">-- Select Account Profile --</option>
+          </select>
+        </div>
+        
+        <button id="btn-accounts" class="btn" title="Manage email profiles">Profiles</button>
+        <button id="btn-sync" class="btn btn-primary" title="Query sizes and counts for all folders">Check Size</button>
+        
+        <div class="divider"></div>
+        
+        <button id="btn-backup" class="btn btn-accent" title="Backup mail folders locally">Backup</button>
+        <button id="btn-restore" class="btn btn-accent" title="Restore local EMLs to IMAP">Restore</button>
+        
+        <div class="divider"></div>
+        
+        <button id="btn-tools" class="btn" title="Convert formats (Mbox/Eml)">Mbox/Eml Tools</button>
+      </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="content-grid">
+      
+      <!-- Sidebar Folders Pane -->
+      <section class="sidebar-pane">
+        <div class="pane-header">
+          <h3>Mailbox Hierarchy</h3>
+        </div>
+        <div class="pane-content">
+          <table class="data-table folder-table">
+            <thead>
+              <tr>
+                <th>Folder</th>
+                <th class="col-num">Size</th>
+                <th class="col-num">Msgs</th>
+                <th class="col-num">Unread</th>
+              </tr>
+            </thead>
+            <tbody id="folder-list">
+              <tr>
+                <td colspan="4" class="empty-state">Select an account profile to view hierarchy.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Workspace Panel (Split Vertically: Message List & Preview) -->
+      <section class="workspace-pane">
+        
+        <!-- Upper: Message List -->
+        <div class="msg-list-viewport">
+          <div class="pane-header">
+            <h3 id="current-folder-title">Messages</h3>
+            <div class="header-actions">
+              <button id="btn-delete-messages" class="btn btn-danger btn-sm" disabled>Delete Messages</button>
+            </div>
+          </div>
+          <div class="pane-content scrollable">
+            <table class="data-table msg-table">
+              <thead>
+                <tr>
+                  <th class="col-check"><input type="checkbox" id="check-all-messages"></th>
+                  <th>Subject</th>
+                  <th>From</th>
+                  <th class="col-date">Date</th>
+                  <th class="col-num">Size</th>
+                  <th class="col-flags">Flags</th>
+                </tr>
+              </thead>
+              <tbody id="message-list">
+                <tr>
+                  <td colspan="6" class="empty-state">Select a folder to view messages.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Lower: Message Viewer -->
+        <div class="msg-viewer-viewport">
+          <!-- Viewer Tabs Header -->
+          <div class="viewer-tabs">
+            <button class="tab-btn active" data-tab="tab-body">Message Content</button>
+            <button class="tab-btn" data-tab="tab-headers">Headers</button>
+            <button class="tab-btn" data-tab="tab-attachments" id="tab-attachments-btn">Attachments (0)</button>
+          </div>
+          
+          <!-- Viewer Tab Content -->
+          <div class="viewer-content">
+            
+            <!-- Body Tab -->
+            <div id="tab-body" class="tab-panel active">
+              <div id="msg-meta-info" class="meta-info">
+                <div><strong>From:</strong> <span id="meta-from">-</span></div>
+                <div><strong>Subject:</strong> <span id="meta-subject">-</span></div>
+                <div><strong>Date:</strong> <span id="meta-date">-</span></div>
+              </div>
+              <div id="msg-body-container" class="body-container scrollable">
+                <div class="empty-state">Double-click a message to load preview.</div>
+              </div>
+            </div>
+
+            <!-- Headers Tab -->
+            <div id="tab-headers" class="tab-panel">
+              <pre id="msg-headers-container" class="headers-container scrollable">Select a message.</pre>
+            </div>
+
+            <!-- Attachments Tab -->
+            <div id="tab-attachments" class="tab-panel">
+              <div class="attachment-actions">
+                <button id="btn-strip-attachments" class="btn btn-warning" disabled>Delete Selected Attachments</button>
+                <span class="attachment-info-note">Stripping will detach files, save them locally (if selected), and delete them from the mail server.</span>
+              </div>
+              <table class="data-table attachment-table">
+                <thead>
+                  <tr>
+                    <th class="col-check"><input type="checkbox" id="check-all-attachments"></th>
+                    <th>Filename</th>
+                    <th>Content Type</th>
+                    <th class="col-num">Size</th>
+                  </tr>
+                </thead>
+                <tbody id="attachment-list">
+                  <tr>
+                    <td colspan="4" class="empty-state">No attachments or no message selected.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Status Bar -->
+    <footer class="status-bar">
+      <div class="status-left">
+        <span id="conn-indicator" class="dot disconnected"></span>
+        <span id="status-text">Ready</span>
+      </div>
+      
+      <div id="quota-area" class="status-middle hidden">
+        <span class="quota-label">Server Storage:</span>
+        <div class="progress-bar-wrapper">
+          <div id="quota-progress" class="progress-fill" style="width: 0%"></div>
+        </div>
+        <span id="quota-text">0 MB / 0 MB (0%)</span>
+      </div>
+      
+      <div class="status-right">
+        <span id="aggregate-info">0 Folders | 0 Messages | 0 B</span>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- ================= MODALS ================= -->
+
+  <!-- Modal Backdrop -->
+  <div id="modal-backdrop" class="modal-backdrop hidden"></div>
+
+  <!-- Accounts Manager Modal -->
+  <div id="modal-accounts" class="modal hidden">
+    <div class="modal-header">
+      <h2>Account Profiles</h2>
+      <button class="modal-close-btn">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="profiles-split">
+        <div class="profiles-list-side">
+          <div id="profiles-list-container">
+            <!-- Rendered by JS -->
+          </div>
+          <button id="btn-add-profile" class="btn btn-sm btn-primary">+ Add New Profile</button>
+        </div>
+        
+        <div class="profile-details-side">
+          <form id="profile-form">
+            <input type="hidden" id="profile-id">
+            
+            <div class="form-group">
+              <label for="prof-name">Profile Name</label>
+              <input type="text" id="prof-name" required placeholder="My Mailbox">
+            </div>
+            
+            <div class="form-row">
+              <div class="form-group col-8">
+                <label for="prof-host">IMAP Server</label>
+                <input type="text" id="prof-host" required placeholder="imap.gmail.com">
+              </div>
+              <div class="form-group col-4">
+                <label for="prof-port">Port</label>
+                <input type="number" id="prof-port" required placeholder="993">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group col-6">
+                <label for="prof-security">Security</label>
+                <select id="prof-security">
+                  <option value="ssl">SSL / TLS</option>
+                  <option value="starttls">STARTTLS</option>
+                  <option value="none">None</option>
+                </select>
+              </div>
+              <div class="form-group col-6">
+                <label for="prof-boundary">Size Warning (MB)</label>
+                <input type="number" id="prof-boundary" placeholder="50" min="1">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="prof-user">Username / Email</label>
+              <input type="email" id="prof-user" required placeholder="user@gmail.com">
+            </div>
+
+            <div class="form-group">
+              <label for="prof-pass">Password</label>
+              <input type="password" id="prof-pass" required placeholder="••••••••••••">
+            </div>
+
+            <div class="shell-settings-section" style="margin-top: 20px; border-top: 1px dashed var(--slate-700); padding-top: 15px;">
+              <div class="form-group-checkbox" style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
+                <input type="checkbox" id="prof-shell-enabled">
+                <label for="prof-shell-enabled" style="font-weight: 600; font-size: 13px; color: var(--cyan-400);">Enable SSH Remote Execution</label>
+              </div>
+
+              <div id="shell-credentials-fields" class="hidden" style="margin-top: 15px; border-top: 1px solid var(--slate-700); padding-top: 15px;">
+                <div class="form-row">
+                  <div class="form-group col-8">
+                    <label for="prof-shell-host">SSH Host</label>
+                    <input type="text" id="prof-shell-host" placeholder="shell.domain.com">
+                  </div>
+                  <div class="form-group col-4">
+                    <label for="prof-shell-port">Port</label>
+                    <input type="number" id="prof-shell-port" value="22" placeholder="22">
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group col-6">
+                    <label for="prof-shell-user">SSH User</label>
+                    <input type="text" id="prof-shell-user" placeholder="username">
+                  </div>
+                  <div class="form-group col-6">
+                    <label for="prof-shell-pass">SSH Pass / Key</label>
+                    <input type="password" id="prof-shell-pass" placeholder="Password or key file content">
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="prof-shell-dir">Remote Working Directory</label>
+                  <input type="text" id="prof-shell-dir" value="~/.mailmonkey" placeholder="~/.mailmonkey">
+                </div>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" id="btn-test-conn" class="btn btn-sm">Test Connection</button>
+              <button type="submit" id="btn-save-profile" class="btn btn-sm btn-primary" disabled>Save Profile</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backup Modal -->
+  <div id="modal-backup" class="modal hidden">
+    <div class="modal-header">
+      <h2>Local Mailbox Backup</h2>
+      <button class="modal-close-btn">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Select Folders to Backup</label>
+        <div id="backup-folders-checkboxes" class="checkbox-list scrollable">
+          <!-- Rendered by JS -->
+          <span class="empty-state">No folders scanned yet.</span>
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label for="backup-dir-input">Backup Destination Directory</label>
+        <div class="input-with-btn">
+          <input type="text" id="backup-dir-input" readonly placeholder="Choose local directory...">
+          <button id="btn-browse-backup" class="btn">Browse</button>
+        </div>
+      </div>
+
+      <div class="progress-section hidden" id="backup-progress-section">
+        <span class="progress-label" id="backup-progress-label">Syncing...</span>
+        <div class="progress-bar-wrapper">
+          <div id="backup-progress-bar" class="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-run-backup-execute" class="btn btn-accent" disabled>Start Incremental Backup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Restore Modal -->
+  <div id="modal-restore" class="modal hidden">
+    <div class="modal-header">
+      <h2>Restore EMLs to Server</h2>
+      <button class="modal-close-btn">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Selected Destination Mailbox Folder</label>
+        <input type="text" id="restore-target-folder" readonly style="background-color: var(--slate-800);">
+      </div>
+
+      <div class="form-group">
+        <label for="restore-source-dir">Local Source Directory (EMLs)</label>
+        <div class="input-with-btn">
+          <input type="text" id="restore-source-dir" readonly placeholder="Choose directory with EML files...">
+          <button id="btn-browse-restore" class="btn">Browse</button>
+        </div>
+      </div>
+
+      <div class="progress-section hidden" id="restore-progress-section">
+        <span class="progress-label" id="restore-progress-label">Restoring...</span>
+        <div class="progress-bar-wrapper">
+          <div id="restore-progress-bar" class="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-run-restore-execute" class="btn btn-accent" disabled>Start Restore (Upload)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mbox/Eml Tools Modal -->
+  <div id="modal-tools" class="modal hidden">
+    <div class="modal-header">
+      <h2>Format Converters (mbox &harr; eml)</h2>
+      <button class="modal-close-btn">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="tabs-sub">
+        <button class="tab-sub-btn active" data-subtab="subtab-mbox">mbox &rarr; eml</button>
+        <button class="tab-sub-btn" data-subtab="subtab-eml">eml &rarr; mbox</button>
+      </div>
+
+      <div class="subtab-content">
+        <!-- mbox -> eml -->
+        <div id="subtab-mbox" class="subtab-panel active">
+          <p class="tool-desc">Extract messages from a Unix mbox archive (e.g. Gmail Takeout) into individual .eml files.</p>
+          
+          <div class="form-group">
+            <label>Source mbox File</label>
+            <div class="input-with-btn">
+              <input type="text" id="tool-mbox-source" readonly placeholder="Select source .mbox file...">
+              <button id="btn-browse-mbox" class="btn">Browse</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Output Directory</label>
+            <div class="input-with-btn">
+              <input type="text" id="tool-eml-output" readonly placeholder="Select output directory...">
+              <button id="btn-browse-eml-out" class="btn">Browse</button>
+            </div>
+          </div>
+
+          <button id="btn-run-mbox-convert" class="btn btn-primary" disabled>Start Extraction</button>
+        </div>
+
+        <!-- eml -> mbox -->
+        <div id="subtab-eml" class="subtab-panel">
+          <p class="tool-desc">Pack a folder containing individual .eml files into a single consolidated mbox archive.</p>
+
+          <div class="form-group">
+            <label>Source EML Folder</label>
+            <div class="input-with-btn">
+              <input type="text" id="tool-eml-source" readonly placeholder="Select source directory...">
+              <button id="btn-browse-eml-src" class="btn">Browse</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Output mbox File Path</label>
+            <div class="input-with-btn">
+              <input type="text" id="tool-mbox-output" readonly placeholder="Select output .mbox destination...">
+              <button id="btn-browse-mbox-out" class="btn">Browse</button>
+            </div>
+          </div>
+
+          <button id="btn-run-eml-convert" class="btn btn-primary" disabled>Start Compilation</button>
+        </div>
+      </div>
+
+      <!-- Converter Progress -->
+      <div class="progress-section hidden" id="converter-progress-section" style="margin-top: 20px;">
+        <span class="progress-label" id="converter-progress-label">Converting...</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

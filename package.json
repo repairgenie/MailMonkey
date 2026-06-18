@@ -1,0 +1,78 @@
+{
+  "name": "mailmonkey",
+  "version": "1.0.0",
+  "description": "IMAPSize Successor - Mailbox size visualizer, backup, and attachment stripper.",
+  "homepage": "https://github.com/george/mailmonkey",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "cross-env NODE_ENV=test playwright test",
+    "package": "electron-builder --win --mac --linux --config.npmRebuild=false && node rename-dist.js"
+  },
+  "build": {
+    "appId": "com.mailmonkey.app",
+    "productName": "MailMonkey",
+    "directories": {
+      "output": "dist-temp"
+    },
+    "win": {
+      "target": "dir"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ]
+    },
+    "linux": {
+      "target": [
+        "dir",
+        "deb",
+        "AppImage"
+      ],
+      "maintainer": "George <george@mailmonkey.com>"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      "src/**/*",
+      "renderer/**/*"
+    ]
+  },
+  "keywords": [
+    "imap",
+    "imapsize",
+    "email",
+    "backup",
+    "attachment",
+    "stripper"
+  ],
+  "author": "George",
+  "license": "MIT",
+  "dependencies": {
+    "imapflow": "^1.0.156",
+    "mailparser": "^3.7.1",
+    "mime-types": "^2.1.35",
+    "nodemailer": "^6.9.13",
+    "ssh2": "^1.17.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.45.0",
+    "cross-env": "^7.0.3",
+    "electron": "^31.0.0",
+    "electron-builder": "^26.15.3"
+  }
+}
