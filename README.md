@@ -26,8 +26,8 @@ In addition to traditional local email management, MailMonkey features a low-ove
 ### Installation
 Clone the repository and install the local dependencies:
 ```bash
-git clone https://github.com/george/mailmonkey.git
-cd mailmonkey
+git clone https://github.com/repairgenie/MailMonkey.git
+cd MailMonkey
 npm install
 ```
 
@@ -51,6 +51,9 @@ npm run test
 
 ## Packaging & Distribution
 
+> [!NOTE]
+> Running `npm install` only downloads dependencies and does **not** generate executable binaries or the `dist/` directory. You must explicitly run the package command to compile the target assets.
+
 MailMonkey is configured to compile unpacked and distributable installer packages for Windows, macOS, and Linux from a single Linux host (bypassing native dependency rebuilds using pure JavaScript crypto fallbacks).
 
 Build all platform packages with one command:
@@ -59,7 +62,7 @@ npm run package
 ```
 
 ### Output Directory Structure
-After the build completes, the binaries will be organized under the `dist/` directory:
+After running the package command, the binaries will be generated and organized under the `dist/` directory:
 ```
 dist/
 ├── win/              # Unpacked Windows Executable (MailMonkey.exe)
